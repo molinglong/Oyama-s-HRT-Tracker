@@ -110,6 +110,8 @@ interface HistoryProps {
     /** A dose to open for editing on arrival, when another page (a dose on
      *  the Overview's chart) sent someone here to change it. */
     openEditId?: string | null;
+    /** 深链 ?log=1 的默认值（方案第一项），传给新增用药表单。 */
+    initialDose?: Pick<DoseTemplate, 'route' | 'ester' | 'doseMG' | 'extras'> | null;
     onOpenEditHandled?: () => void;
 }
 
@@ -130,6 +132,7 @@ const History: React.FC<HistoryProps> = ({
     onAddQuickDose,
     onDeleteQuickDose,
     openEditId,
+    initialDose,
     onOpenEditHandled,
 }) => {
     const { showDialog } = useDialog();
@@ -642,6 +645,7 @@ const History: React.FC<HistoryProps> = ({
                             // Force remount on open so the default date resets to "now" (this row never unmounts, only collapses via CSS).
                             key={isQuickAddOpen ? 'open' : 'closed'}
                             eventToEdit={null}
+                            initialDose={initialDose}
                             onSave={handleQuickSave}
                             onCancel={closeQuickAdd}
                             onDelete={() => {}}

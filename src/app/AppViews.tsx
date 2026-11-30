@@ -1,4 +1,5 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
+import AskAiPanel from '../components/AskAiPanel';
 import BottomNav from '../components/BottomNav';
 import JsDependencyNotice from '../components/JsDependencyNotice';
 import PageLoading from '../components/PageLoading';
@@ -165,6 +166,22 @@ const AppViews = ({ shell }: { shell: AppShell }) => {
         syncState,
     } = shell;
 
+    // 深链 ?log=1：aichatt（或桌面快捷方式）唤起来「记一剂」时直接落在记录页，
+    // 并把「新增用药」抽屉打开。参数读一次就抹掉，免得刷新反复触发。
+    const deepLinkUsed = useRef(false);
+    useEffect(() => {
+        if (showOnboarding || deepLinkUsed.current) return;
+        if (typeof window === 'undefined') return;
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('log') !== '1') return;
+        deepLinkUsed.current = true;
+        params.delete('log');
+        const rest = params.toString();
+        window.history.replaceState({}, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`);
+        handleViewChange('history');
+        setIsQuickAddOpen(true);
+    }, [showOnboarding, handleViewChange, setIsQuickAddOpen]);
+
     // Takes over the whole screen rather than sitting in the view stack: the
     // intro is where language and HRT mode get chosen, and leaving the nav up
     // would let someone tab away with both still on their defaults.
@@ -318,6 +335,7 @@ const AppViews = ({ shell }: { shell: AppShell }) => {
                                 isQuickAddOpen={isQuickAddOpen}
                                 setIsQuickAddOpen={setIsQuickAddOpen}
                                 doseTemplates={doseTemplates}
+                                initialDose={plan[0] ?? null}
                                 onSaveEvent={e => {
                                     if (events.find(p => p.id === e.id)) updateEvent(e);
                                     else addEvent(e);
@@ -388,7 +406,6 @@ const AppViews = ({ shell }: { shell: AppShell }) => {
                                 onShowIntro={() => setShowOnboarding(true)}
                                 onNavigateToTransparency={() => handleViewChange('settings-transparency')}
                                 onNavigateToCredits={() => handleViewChange('settings-credits')}
-                                onNavigateToCommunity={() => openCommunityVote('settings')}
                                 weight={weight}
                                 birthYear={birthYear}
                                 ageBeta={ageBeta}
@@ -619,6 +636,36 @@ const AppViews = ({ shell }: { shell: AppShell }) => {
                     pageKey={currentView}
                 />
             </div>
+
+            {/* Ask-AI assistant: a floating button that opens a right-hand
+                panel, talking to an aichatt instance (see components/AskAiPanel.tsx). */}
+            <AskAiPanel
+                t={t}
+                context={{
+                    mode,
+                    weight,
+                    events,
+                    plan,
+                    labResults,
+                    currentLevel,
+                    currentCPA,
+                    currentT,
+                    calibrationMethod,
+                    simulation,
+                    nowH,
+                    statusKey: currentStatus?.label ?? null,
+                    supplies,
+                    regimens,
+                    calibration: calibration
+                        ? {
+                              scale: calibration.scale,
+                              kMul: calibration.kMul,
+                              n: calibration.n,
+                              fitErrPct: calibration.fitErrPct,
+                          }
+                        : null,
+                }}
+            />
 
             {/* An encrypted file's password, asked for as a line under the
                 Import page's button (components/PasswordPrompt.tsx). */}

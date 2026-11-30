@@ -1,0 +1,884 @@
+<!doctype html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HRT Tracker · 侧边 AI 面板三案</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --bg-subtle: oklch(98.7% 0.002 89);
+  --surface: #ffffff;
+  --surface-muted: oklch(97.3% 0.004 90);
+  --field: #ffffff;
+  --text: oklch(20.5% 0.006 90);
+  --muted: oklch(51.7% 0.013 90);
+  --border: oklch(91% 0.007 89);
+  --border-strong: oklch(60% 0.012 89);
+  --accent: oklch(55.5% 0.118 38);
+  --accent-ink: oklch(55.5% 0.118 38);
+  --accent-subtle: oklch(97.5% 0.012 45);
+  --on-accent: #ffffff;
+  --on-accent-subtle: oklch(49% 0.105 37);
+  --danger: oklch(53% 0.19 27);
+  --radius-sm: 10px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 24px;
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", ui-sans-serif, system-ui,
+    "PingFang SC", "Hiragino Sans", "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+
+/* ============ 页面外壳（原型专用，不进产品） ============ */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: #eeece7;
+  color: #1f1d1a;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", ui-sans-serif, system-ui,
+    "PingFang SC", "Hiragino Sans", "Segoe UI", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  padding: 40px 28px 72px;
+}
+.sheet { max-width: 1560px; min-width: 1180px; margin: 0 auto; }
+.deck-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
+.deck-head h1 { font-size: 22px; letter-spacing: -0.01em; margin: 0; font-weight: 650; }
+.deck-head .tag {
+  font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #6b6760;
+  border: 1px solid #d8d3ca; border-radius: 999px; padding: 4px 10px;
+}
+.deck-sub { color: #55524b; font-size: 14px; line-height: 1.7; max-width: 78ch; margin: 10px 0 26px; }
+.deck-sub b { color: #3c3933; font-weight: 600; }
+
+.variant { margin: 0 0 46px; }
+.variant-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.variant-head h2 { font-size: 15px; margin: 0; font-weight: 650; letter-spacing: 0; }
+.variant-head p { max-width: 64ch; }
+.variant-head .idx {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #6f6047;
+}
+.variant-head p { margin: 0; font-size: 12.5px; line-height: 1.6; color: #55524b; }
+.stages { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+.stage-wrap { display: flex; flex-direction: column; gap: 8px; }
+.stage-label { font-size: 12px; letter-spacing: 0.04em; color: #5f5b54; padding-left: 2px; }
+
+/* 每一格固定自己的方案，不靠 body 切主题（避免串色） */
+.stage {
+  position: relative; overflow: hidden; border-radius: 18px;
+  border: 1px solid #ddd8cf;
+  background: var(--bg);
+  box-shadow: 0 1px 2px rgba(24, 23, 20, 0.05), 0 10px 30px rgba(24, 23, 20, 0.06);
+  color: var(--text);
+  font-size: 14px;
+}
+.stage[data-scheme="dark"] { border-color: #3a3833; box-shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35); }
+.stage[data-size="desk"] { width: 460px; height: 620px; }
+.stage[data-size="phone"] { width: 300px; height: 600px; }
+.stage { --fade: linear-gradient(to bottom, transparent, rgba(0,0,0,.02)); }
+
+/* ============ 应用真实 token（v3 1.5.2） ============ */
+.stage[data-scheme="light"] {
+  --bg: #ffffff;
+  --bg-subtle: oklch(98.7% 0.002 89);
+  --surface: #ffffff;
+  --surface-muted: oklch(97.3% 0.004 90);
+  --surface-hover: oklch(94.5% 0.004 88);
+  --field: #ffffff;
+  --text: oklch(20.5% 0.006 90);
+  --muted: oklch(51.7% 0.013 90);
+  --disabled: oklch(72% 0.01 88);
+  --border: oklch(91% 0.007 89);
+  --border-strong: oklch(60% 0.012 89);
+  --accent: oklch(55.5% 0.118 38);
+  --accent-ink: oklch(55.5% 0.118 38);
+  --accent-subtle: oklch(97.5% 0.012 45);
+  --accent-subtle-hover: oklch(94.5% 0.028 44);
+  --on-accent: #ffffff;
+  --on-accent-subtle: oklch(49% 0.105 37);
+  --danger: oklch(53% 0.19 27);
+  --scrim: rgba(24, 23, 20, 0.32);
+  --shadow-xs: 0 1px 2px rgba(24, 23, 20, 0.04);
+  --shadow-sm: 0 1px 2px rgba(24, 23, 20, 0.04), 0 2px 8px rgba(24, 23, 20, 0.06);
+  --radius-sm: 10px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 24px;
+}
+.stage[data-scheme="dark"] {
+  --bg: oklch(20.5% 0.006 90);
+  --bg-subtle: oklch(16.5% 0.005 90);
+  --surface: oklch(25% 0.007 88);
+  --surface-muted: oklch(28.5% 0.008 87);
+  --surface-hover: oklch(28.5% 0.008 87);
+  --field: oklch(25% 0.007 88);
+  --text: oklch(98.7% 0.002 89);
+  --muted: oklch(72% 0.01 88);
+  --disabled: oklch(51.7% 0.013 90);
+  --border: oklch(33% 0.009 88);
+  --border-strong: oklch(48% 0.01 88);
+  --accent: oklch(72.5% 0.105 39);
+  --accent-ink: oklch(80.5% 0.085 40);
+  --accent-subtle: oklch(24.5% 0.04 40);
+  --accent-subtle-hover: oklch(32% 0.062 38);
+  --on-accent: oklch(16.5% 0.005 90);
+  --on-accent-subtle: oklch(88.5% 0.055 42);
+  --danger: oklch(74% 0.15 22);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* ============ 共用小件 ============ */
+.icon { width: 18px; height: 18px; display: block; }
+.icon-btn {
+  appearance: none; border: 0; background: transparent; color: var(--muted);
+  width: 32px; height: 32px; border-radius: 9px;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.icon-btn:hover { background: var(--surface-hover); }
+
+/* 应用背景（只做陪衬） */
+.app-bg {
+  position: absolute; top: 0; left: 0; bottom: 0; right: 380px; overflow: hidden; background: var(--bg-subtle);
+  display: flex; font-size: 12px; color: var(--muted); pointer-events: none;
+}
+.stage[data-variant="docked"] .app-bg { right: 372px; }
+.app-rail { width: 64px; border-right: 1px solid var(--border); padding: 18px 12px; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+.app-rail i { width: 22px; height: 22px; border-radius: 8px; border: 1px solid var(--border-strong); display: block; }
+.app-body { flex: 1; padding: 20px 18px; }
+.app-bg { color: #6f6a63; }
+.app-body .t { font-size: 13px; color: var(--text); opacity: .7; font-weight: 600; margin-bottom: 14px; }
+.app-card { border: 1px solid var(--border); border-radius: 14px; background: var(--bg); padding: 14px; margin-bottom: 10px; }
+.app-card .k { font-size: 12px; letter-spacing: .04em; color: var(--muted); line-height: 1.5; }
+.app-card .v { font-size: 22px; color: var(--text); line-height: 1.5; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.app-card .l { height: 6px; border-radius: 4px; background: var(--surface-muted); margin-top: 10px; }
+.app-card .l.s { width: 60%; }
+
+/* ============ 方案 A · 纸页边注 ============ */
+.stage[data-variant="paper"] .panel {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 380px;
+  background: var(--bg); border-left: 1px solid var(--border);
+  display: flex; flex-direction: column;
+}
+.paper-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 18px 20px 14px; border-bottom: 1px solid var(--border);
+}
+.paper-head .ttl { font-size: 13.5px; font-weight: 650; letter-spacing: .01em; }
+.paper-head .spark { color: var(--accent-ink); }
+.paper-head .grow { flex: 1; }
+.paper-head .txt-btn {
+  appearance: none; border: 0; background: transparent; cursor: pointer; min-height: 26px;
+  font: inherit; font-size: 12px; letter-spacing: .02em; color: var(--muted); padding: 6px 8px; border-radius: 8px;
+}
+.paper-head .txt-btn:hover { background: var(--surface-hover); color: var(--text); }
+
+.paper-body { flex: 1; overflow: hidden; }
+.paper-turn { padding: 20px; border-bottom: 1px solid var(--border); }
+.paper-turn:last-child { border-bottom: 0; }
+.paper-who {
+  font-size: 12px; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px;
+  display: flex; align-items: center; gap: 6px;
+}
+.paper-who.ai { color: var(--accent-ink); }
+.paper-q { font-size: 15px; line-height: 1.65; font-weight: 560; color: var(--text); }
+.paper-a { font-size: 15px; line-height: 1.68; color: var(--text); }
+.paper-a p { margin: 0 0 10px; }
+.paper-a p:last-child { margin-bottom: 0; }
+.paper-a strong { font-weight: 650; }
+.paper-a ul { margin: 0 0 10px; padding: 0; list-style: none; }
+.paper-a li { position: relative; padding-left: 16px; margin-bottom: 4px; }
+.paper-a li::before {
+  content: ""; position: absolute; left: 2px; top: .72em; width: 6px; height: 1px; background: var(--border-strong);
+}
+.paper-note { font-size: 12px; line-height: 1.6; color: var(--muted); margin-top: 12px; }
+.paper-note b { font-weight: 600; color: var(--text); opacity: .76; }
+
+.paper-ctx {
+  display: flex; align-items: center; gap: 8px; padding: 12px 20px;
+  font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--border);
+}
+.paper-ctx .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.paper-ctx button {
+  appearance: none; border: 0; background: transparent; cursor: pointer; font: inherit; color: inherit; min-height: 26px; padding: 4px 2px;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
+  text-decoration-color: var(--border-strong); padding: 0;
+}
+
+.paper-compose { padding: 14px 20px 16px; border-top: 1px solid var(--border); }
+.paper-field { position: relative; padding-bottom: 8px; }
+.paper-field::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1.5px; background: var(--text); opacity: .8;
+}
+.paper-field .say { font-size: 14.5px; color: var(--muted); padding: 4px 0 8px; }
+.paper-send-row { display: flex; justify-content: flex-end; padding-top: 10px; }
+.paper-send {
+  appearance: none; border: 0; background: transparent; cursor: pointer; font: inherit;
+  color: var(--accent-ink); font-size: 13px; font-weight: 600; letter-spacing: .03em;
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 0;
+}
+.paper-send .icon { width: 16px; height: 16px; }
+.paper-legal { font-size: 12px; color: var(--muted); letter-spacing: .02em; }
+
+.paper-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.paper-chip {
+  appearance: none; border: 1px solid var(--border); background: var(--surface-muted);
+  color: var(--text); font: inherit; font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer;
+}
+.paper-chip:hover { background: var(--surface-hover); }
+
+/* A bare text action (retry, inline links inside answers). */
+.text-action {
+  appearance: none; border: 0; background: transparent; cursor: pointer; font: inherit;
+  color: var(--accent-ink); font-weight: 600; font-size: 12.5px; padding: 2px 0; min-height: 26px;
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px;
+}
+
+/* 空白态（A） */
+.paper-empty { padding: 26px 20px 0; }
+.paper-empty .hello { font-size: 17px; line-height: 1.5; font-weight: 620; letter-spacing: -.005em; margin: 0 0 6px; }
+.paper-empty .sub { font-size: 12.5px; line-height: 1.65; color: var(--muted); margin: 0 0 18px; }
+
+/* ===================== 方案 B · 柔和卡片 ===================== */
+.stage[data-variant="soft"] { background: var(--bg); }
+.soft-scrim { position: absolute; inset: 0; background: var(--scrim); }
+.stage[data-variant="soft"] .panel {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 380px;
+  background: var(--bg-subtle); display: flex; flex-direction: column;
+  box-shadow: var(--shadow-sm);
+}
+.soft-head { display: flex; align-items: center; gap: 10px; padding: 14px 14px 10px; }
+.soft-avatar {
+  width: 30px; height: 30px; border-radius: 50%; background: var(--accent-subtle);
+  color: var(--accent-ink); display: flex; align-items: center; justify-content: center;
+}
+.soft-avatar .icon { width: 16px; height: 16px; }
+.soft-title { flex: 1; }
+.soft-title .n { font-size: 13.5px; font-weight: 650; letter-spacing: .01em; }
+.soft-title .s { font-size: 12px; color: var(--muted); letter-spacing: .02em; margin-top: 1px; }
+.soft-body { flex: 1; overflow: hidden; padding: 4px 14px 12px; display: flex; flex-direction: column; gap: 10px; }
+.soft-row { display: flex; }
+.soft-row.me { justify-content: flex-end; }
+.bubble {
+  max-width: 88%; padding: 10px 14px; font-size: 14px; line-height: 1.62;
+}
+.bubble.me {
+  background: var(--accent-subtle); color: var(--on-accent-subtle);
+  border-radius: 18px 18px 6px 18px; font-weight: 520;
+}
+.bubble.ai {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 18px 18px 18px 6px;
+  box-shadow: var(--shadow-xs); color: var(--text);
+}
+.bubble.ai p { margin: 0 0 8px; }
+.bubble.ai p:last-child { margin-bottom: 0; }
+.bubble.ai strong { font-weight: 650; }
+.bubble.ai ul { margin: 0 0 8px; padding-left: 18px; }
+.bubble.ai li { margin-bottom: 3px; }
+.bubble.ai li::marker { color: var(--border-strong); }
+.soft-meta { font-size: 12px; color: var(--muted); letter-spacing: .02em; margin-top: 4px; }
+.bubble.err {
+  border: 1px solid var(--danger); color: var(--danger); background: var(--surface);
+  border-radius: 18px 18px 18px 6px; font-size: 12.5px; line-height: 1.6;
+}
+.bubble.err .retry {
+  margin-top: 6px; display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 600; color: var(--danger); text-decoration: underline;
+  text-underline-offset: 3px; text-decoration-thickness: 1px;
+}
+.bubble.err .retry .icon { width: 13px; height: 13px; }
+
+.soft-ctx {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 14px 2px; font-size: 12px; color: var(--muted);
+}
+.soft-ctx .pill {
+  display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border);
+  background: var(--surface); border-radius: 999px; padding: 4px 10px; font-size: 12px; letter-spacing: .01em;
+}
+.soft-ctx .pill .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+
+.soft-compose { padding: 8px 14px 14px; }
+.soft-field {
+  display: flex; align-items: flex-end; gap: 8px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 18px; padding: 8px 8px 8px 14px;
+  box-shadow: var(--shadow-sm);
+}
+.soft-field .say { flex: 1; font-size: 13.5px; color: var(--muted); padding: 4px 0; line-height: 1.5; }
+.soft-send {
+  width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: var(--on-accent);
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+}
+.soft-send .icon { width: 16px; height: 16px; }
+.soft-legal { font-size: 12px; color: var(--muted); text-align: center; margin-top: 8px; letter-spacing: .02em; }
+.soft-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* 方案 B 空白态 */
+.soft-empty { padding: 8px 0; }
+.soft-empty .hello { font-size: 16px; font-weight: 640; letter-spacing: -.005em; margin: 0 0 4px; }
+.soft-empty .sub { font-size: 12.5px; color: var(--muted); line-height: 1.65; margin: 0 0 12px; }
+.soft-chip {
+  appearance: none; border: 1px solid var(--border); background: var(--surface);
+  color: var(--text); font: inherit; font-size: 12px; padding: 7px 11px; border-radius: 999px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.soft-chip:hover { border-color: var(--border-strong); }
+.soft-chip .icon { width: 13px; height: 13px; color: var(--accent-ink); }
+
+/* 设置卡（B / C 共用样式，A 另写） */
+.set-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 12px 14px; }
+.set-card h3 { margin: 0 0 10px; font-size: 12px; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.set-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.set-row label { font-size: 12px; color: var(--muted); letter-spacing: .02em; }
+.set-input {
+  height: 34px; border: 1px solid var(--border); border-radius: 10px; background: var(--field);
+  display: flex; align-items: center; padding: 0 10px; font-size: 12.5px; color: var(--text);
+}
+.set-input.mask { letter-spacing: .18em; color: var(--muted); }
+.set-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.set-btn {
+  appearance: none; font: inherit; font-size: 12px; padding: 7px 12px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+}
+.set-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.set-models { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.set-model {
+  font-size: 12px; padding: 4px 8px; border-radius: 7px; background: var(--surface-muted);
+  color: var(--muted); border: 1px solid transparent;
+}
+.set-model.on { background: var(--accent-subtle); color: var(--on-accent-subtle); border-color: var(--accent-subtle-hover); }
+
+/* ============ 方案 C · 停靠侧栏 ============ */
+.stage[data-variant="docked"] .panel {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 372px;
+  background: var(--bg); border-left: 1px solid var(--border);
+  display: flex; flex-direction: column;
+}
+.dock-head { padding: 14px 16px 10px; border-bottom: 1px solid var(--border); }
+.dock-top { display: flex; align-items: center; gap: 8px; }
+.dock-top .n { font-size: 13px; font-weight: 650; letter-spacing: .01em; flex: 1; }
+.seg {
+  display: inline-flex; background: var(--surface-muted); border-radius: 9px; padding: 2px; margin-top: 10px;
+}
+.seg span {
+  font-size: 12px; letter-spacing: .02em; color: var(--muted); padding: 4px 12px; border-radius: 7px;
+}
+.seg span.on { background: var(--bg); color: var(--text); box-shadow: var(--shadow-xs); font-weight: 600; }
+.dock-body { flex: 1; overflow: hidden; padding: 10px 16px; }
+.dock-row { padding: 8px 0; }
+.dock-row + .dock-row { border-top: 1px solid var(--border); }
+.dock-q { font-size: 13px; line-height: 1.55; color: var(--muted); display: flex; gap: 8px; }
+.dock-q .bar { width: 2px; border-radius: 2px; background: var(--border-strong); flex: none; }
+.dock-a { font-size: 13.5px; line-height: 1.66; color: var(--text); }
+.dock-a p { margin: 0 0 6px; }
+.dock-a ul { margin: 0 0 6px; padding: 0; list-style: none; }
+.dock-a li { position: relative; padding-left: 14px; }
+.dock-a li::before { content: ""; position: absolute; left: 2px; top: .7em; width: 5px; height: 1px; background: var(--accent); }
+.dock-meta { font-size: 12px; color: var(--muted); margin-top: 6px; letter-spacing: .02em; }
+.dock-compose { display: flex; align-items: center; gap: 8px; padding: 10px 16px 14px; border-top: 1px solid var(--border); }
+.dock-field {
+  flex: 1; display: flex; align-items: center; height: 36px; border-radius: 10px;
+  background: var(--surface-muted); padding: 0 12px; font-size: 13px; color: var(--muted);
+}
+.dock-send { width: 30px; height: 30px; border-radius: 9px; background: var(--accent-ink); color: var(--on-accent); display: inline-flex; align-items: center; justify-content: center; }
+.dock-send .icon { width: 15px; height: 15px; }
+
+/* 手机底部抽屉（C） */
+.sheet-box {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 78%;
+  background: var(--bg); border-radius: 20px 20px 0 0; box-shadow: 0 -8px 30px rgba(24,23,20,.18);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.grabber { width: 36px; height: 4px; border-radius: 999px; background: var(--border-strong); opacity: .5; margin: 8px auto 2px; }
+.sheet-box .dock-head { border-bottom: 1px solid var(--border); padding-top: 6px; }
+
+/* 触发器（三案各一张小注记） */
+
+/* 方案 A 的设置页：整行式，和应用的设置列表一致 */
+.paper-set { padding: 4px 0; }
+.paper-set .row { padding: 14px 20px; border-bottom: 1px solid var(--border); }
+.paper-set .row .lb { font-size: 12px; letter-spacing: .04em; color: var(--muted); margin-bottom: 6px; }
+.paper-set .row .vl { font-size: 14px; color: var(--text); }
+.paper-set .row .vl.mask { letter-spacing: .16em; color: var(--muted); }
+.paper-set .row .hint { font-size: 12px; color: var(--muted); line-height: 1.6; margin-top: 4px; }
+.paper-set .models { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.paper-set .models span { font-size: 12px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong); }
+.paper-set .models span.on { color: var(--accent-ink); text-decoration-color: var(--accent); font-weight: 600; }
+.paper-set .acts { display: flex; gap: 18px; padding: 16px 20px; }
+.paper-set .acts .save { font-size: 13px; font-weight: 650; color: var(--accent-ink); letter-spacing: .02em; }
+.paper-set .acts .test { font-size: 13px; color: var(--muted); letter-spacing: .02em; }
+
+.trig-row { display: flex; gap: 26px; align-items: center; flex-wrap: wrap; padding: 14px 4px 0; }
+.trig { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #55524b; }
+.trig-demo { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; }
+.trig-demo.a { height: 36px; padding: 0 14px; gap: 6px; font-size: 12.5px; color: #3c3933; border: 1px solid #cfc9be; background: #fbfaf7; }
+.trig-demo.b { width: 44px; height: 44px; background: oklch(55.5% 0.118 38); color: #fff; box-shadow: 0 2px 8px rgba(24,23,20,.18); }
+.trig-demo.c { height: 34px; padding: 0 12px; gap: 6px; font-size: 12px; background: oklch(97.5% 0.012 45); color: oklch(49% 0.105 37); border: 1px solid oklch(94.5% 0.028 44); }
+.trig-demo .icon { width: 15px; height: 15px; }
+
+.toc { display: flex; gap: 16px; margin: 0 0 30px; padding: 10px 0; border-top: 1px solid #d8d3ca; border-bottom: 1px solid #d8d3ca; }
+.toc a { color: #55524b; text-decoration: none; font-size: 12.5px; letter-spacing: .02em; border-bottom: 1px solid transparent; padding-bottom: 2px; }
+.toc a:hover { color: #1f1d1a; border-bottom-color: #a2937f; }
+.notes { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 10px; }
+.note { flex: 1 1 260px; font-size: 12.5px; line-height: 1.7; color: #55524b; border-top: 1px solid #d8d3ca; padding-top: 8px; }
+.note b { color: #3c3933; font-weight: 600; display: block; margin-bottom: 2px; }
+</style>
+</head>
+<body>
+<main class="sheet">
+  <div class="deck-head">
+    <h1>侧边 AI 面板 · 三案</h1>
+    <span class="tag">样式重做</span>
+    <span class="tag">灯光 / 暗色 / 空白态</span>
+  </div>
+  <p class="deck-sub">
+    现行版像一个通用聊天框：饱和气泡、全屏白板、方框输入。三案只换视觉系统，功能与文案一致。
+  </p>
+
+  <nav class="toc" aria-label="三案">
+    <a href="#variant-a">A · 纸页边注</a>
+    <a href="#variant-b">B · 柔和卡片</a>
+    <a href="#variant-c">C · 停靠侧栏</a>
+  </nav>
+
+  <!-- ===================== 方案 A · 纸页边注 ===================== -->
+  <section class="variant" id="variant-a" data-variant="paper">
+    <div class="variant-head">
+      <span class="idx">A</span>
+      <h2>纸页边注</h2>
+      <p>没有气泡：问答像纸页上的两段批注，靠细线、留白和字重分层。</p>
+    </div>
+    <div class="stages">
+      <div class="stage-wrap">
+        <span class="stage-label">浅色 · 对话</span>
+        <div class="stage" data-scheme="light" data-variant="paper" data-size="desk">
+          <div class="app-bg">
+            <div class="app-rail"><i></i><i></i><i></i><i></i></div>
+            <div class="app-body"><div class="t">概览</div><div class="app-card"><div class="l" style="width:56px;margin-top:0"></div><div class="l" style="width:88px;margin-top:8px"></div><div class="l s" style="margin-top:8px"></div></div><div class="app-card"><div class="l" style="width:44px;margin-top:0"></div><div class="l" style="width:72px;margin-top:8px"></div></div></div></div>
+            <div class="panel">
+            <div class="paper-head">
+              <svg class="icon spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l1.7 4.6L18 10l-4.3 1.4L12 16l-1.7-4.6L6 10l4.3-1.4z"/></svg>
+              <span class="ttl">问 AI</span>
+              <span class="grow"></span>
+              <button class="txt-btn" type="button">新对话</button>
+              <button class="icon-btn" type="button" aria-label="连接设置"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3v2.6M12 18.4V21M3 12h2.6M18.4 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg></button>
+              <button class="icon-btn" type="button" aria-label="关闭"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            </div>
+            <div class="paper-ctx">
+              <span class="dot"></span>
+              <span>已附带：模式、方案、近 30 天剂量、当前估算</span>
+              <span style="flex:1"></span>
+              <button type="button">关闭</button>
+            </div>
+            <div class="paper-body">
+              <div class="paper-turn">
+                <div class="paper-who">你 · 06:58</div>
+                <div class="paper-q">我这周的曲线算正常吗？</div>
+              </div>
+              <div class="paper-turn">
+                <div class="paper-who ai">
+                  <svg class="icon" style="width:12px;height:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l1.7 4.6L18 10l-4.3 1.4L12 16l-1.7-4.6L6 10l4.3-1.4z"/></svg>
+                  问 AI
+                </div>
+                <div class="paper-a">
+                  <p>按模型估算，近一周雌二醇在 <strong>38–96 pg/mL</strong> 之间波动，谷值出现在每次给药前约 1 小时。</p>
+                  <ul>
+                    <li>每天 4 次的时间点比较稳定，抖动约 ±1.2 小时</li>
+                    <li>最近一次化验在 41 天前，建议下次抽血选在谷值附近</li>
+                    <li>当前方案与识别出的服药规律一致，没有明显漏服</li>
+                  </ul>
+                  <div class="paper-note">都是模型估算，不是实测；调整方案前请以化验和医生意见为准。</div>
+                </div>
+              </div>
+            </div>
+            <div class="paper-compose">
+              <div class="paper-field"><div class="say">继续问，Enter 发送</div></div>
+              <div class="paper-send-row">
+                <span class="paper-legal">AI 回答，不构成医疗建议</span>
+                <span style="flex:1"></span>
+                <button class="paper-send" type="button">
+                  发送
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-wrap">
+        <span class="stage-label">深色 · 对话 + 失败重试</span>
+        <div class="stage" data-scheme="dark" data-variant="paper" data-size="desk">
+          <div class="app-bg">
+            <div class="app-rail"><i></i><i></i><i></i><i></i></div>
+            <div class="app-body"><div class="t">概览</div><div class="app-card"><div class="l" style="width:56px;margin-top:0"></div><div class="l" style="width:88px;margin-top:8px"></div><div class="l s" style="margin-top:8px"></div></div><div class="app-card"><div class="l" style="width:44px;margin-top:0"></div><div class="l" style="width:72px;margin-top:8px"></div></div></div></div>
+            <div class="panel">
+            <div class="paper-head">
+              <svg class="icon spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l1.7 4.6L18 10l-4.3 1.4L12 16l-1.7-4.6L6 10l4.3-1.4z"/></svg>
+              <span class="ttl">问 AI</span>
+              <span class="grow"></span>
+              <button class="txt-btn" type="button">新对话</button>
+              <button class="icon-btn" type="button" aria-label="连接设置"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3v2.6M12 18.4V21M3 12h2.6M18.4 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg></button>
+              <button class="icon-btn" type="button" aria-label="关闭"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            </div>
+            <div class="paper-ctx"><span class="dot"></span><span>已附带：模式、方案、近 30 天剂量、当前估算</span></div>
+            <div class="paper-body">
+              <div class="paper-turn">
+                <div class="paper-who">你</div>
+                <div class="paper-q">这个方案有什么风险？</div>
+              </div>
+              <div class="paper-turn">
+                <div class="paper-who ai">问 AI</div>
+                <div class="paper-a">
+                  <p>方案本身是常见的每日多次给药，主要看两件事：<strong>谷值是否过低</strong>、<strong>单日总量是否偏高</strong>。</p>
+                  <ul>
+                    <li>近 14 天最重单日 4 mg，未触发偏高提醒</li>
+                    <li>库存按当前速度还可维持 23 天</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="paper-turn" style="border-bottom:0">
+                <div class="paper-who" style="color: var(--danger)">发送失败</div>
+                <div class="paper-a" style="font-size:13px;color:var(--danger)">Insufficient Balance（模型额度不足）
+                  <div style="margin-top:8px"><button class="text-action" type="button">重试</button></div>
+                </div>
+              </div>
+            </div>
+            <div class="paper-compose">
+              <div class="paper-field"><div class="say">继续问，Enter 发送</div></div>
+              <div class="paper-send-row">
+                <span class="paper-legal">AI 回答，不构成医疗建议</span>
+                <span style="flex:1"></span>
+                <button class="paper-send" type="button">发送<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-wrap">
+        <span class="stage-label">浅色 · 空态（手机宽度）</span>
+        <div class="stage" data-scheme="light" data-variant="paper" data-size="phone">
+          <div class="panel" style="width:100%">
+            <div class="paper-head">
+              <svg class="icon spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l1.7 4.6L18 10l-4.3 1.4L12 16l-1.7-4.6L6 10l4.3-1.4z"/></svg>
+              <span class="ttl">问 AI</span>
+              <span class="grow"></span>
+              <button class="icon-btn" type="button" aria-label="连接设置"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3v2.6M12 18.4V21M3 12h2.6M18.4 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg></button>
+              <button class="icon-btn" type="button" aria-label="关闭"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            </div>
+            <div class="paper-ctx" style="border-bottom:1px solid var(--border)"><span class="dot"></span><span>已附带：模式、方案、近 30 天剂量</span></div>
+            <div class="paper-empty">
+              <p class="hello">有什么想问的？</p>
+              <p class="sub">带上你的记录回答，比空问准得多。</p>
+              <div class="paper-chips">
+                <button class="paper-chip" type="button">解读我的当前曲线</button>
+                <button class="paper-chip" type="button">这个方案有什么风险</button>
+                <button class="paper-chip" type="button">最近剂量正常吗</button>
+                <button class="paper-chip" type="button">分析最近变化</button>
+              </div>
+            </div>
+            <div style="flex:1"></div>
+            <div class="paper-compose">
+              <div class="paper-field"><div class="say">问点什么…</div></div>
+              <div class="paper-send-row">
+                <span class="paper-legal">AI 回答，不构成医疗建议</span>
+                <span style="flex:1"></span>
+                <button class="paper-send" type="button">发送<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+      <div class="stage-wrap">
+        <span class="stage-label">浅色 · 连接设置（手机宽度）</span>
+        <div class="stage" data-scheme="light" data-variant="paper" data-size="phone">
+          <div class="panel" style="width:100%">
+            <div class="paper-head">
+              <svg class="icon spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l1.7 4.6L18 10l-4.3 1.4L12 16l-1.7-4.6L6 10l4.3-1.4z"/></svg>
+              <span class="ttl">连接设置</span>
+              <span class="grow"></span>
+              <button class="icon-btn" type="button" aria-label="关闭"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            </div>
+            <div class="paper-set">
+              <div class="row"><div class="lb">AICHATT 地址</div><div class="vl">http://127.0.0.1:3456</div></div>
+              <div class="row"><div class="lb">API 令牌</div><div class="vl mask">••••••••••••••</div><div class="hint">在 aichatt 的「设置 → API 令牌」生成</div></div>
+              <div class="row"><div class="lb">模型（可选）</div>
+                <div class="models"><span class="on">GLM-5.3 Flash</span><span>Qwen3.8 Flash</span><span>DeepSeek V4.1</span></div>
+              </div>
+            </div>
+            <div class="acts"><span class="save">保存</span><span class="test">测试连接</span><span style="flex:1"></span><span class="paper-legal">只保存在这台设备</span></div>
+          </div>
+        </div>
+      </div>
+
+    <div class="notes">
+      <div class="note"><b>为什么改</b>去掉饱和色块气泡与全屏白板，问答用批注式排版，和应用首页的纸感一致。</div>
+      <div class="note"><b>要点</b>输入是一条墨线而不是方框；发送是文字动作；设置沿用应用的整行式。</div>
+      <div class="note"><b>代价</b>信息密度高、需要一层细线分区；长列表回答依赖行高与项目符号控制节奏。</div>
+    </div>
+
+    <div class="trig-row">
+      <span class="trig">触发器</span>
+      <span class="trig-demo a"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l1.7 4.6L18 10l-4.3 1.4L12 16l-1.7-4.6L6 10l4.3-1.4z"/></svg>问 AI</span>
+      <span class="trig">描边胶囊，和页面同纸色，不抢视觉</span>
+    </div>
+  </section>
+
+  <!-- ===================== 方案 B · 柔和卡片 ===================== -->
+  <section class="variant" id="variant-b" data-variant="soft">
+    <div class="variant-head">
+      <span class="idx">B</span>
+      <h2>柔和卡片</h2>
+      <p>保留聊天气泡，但把饱和块换成低饱和色纸：气泡是铺色不是按钮，输入装进一张浮卡。</p>
+    </div>
+    <div class="stages">
+      <div class="stage-wrap">
+        <span class="stage-label">浅色 · 对话</span>
+        <div class="stage" data-scheme="light" data-variant="soft" data-size="desk">
+          <div class="app-bg">
+            <div class="app-rail"><i></i><i></i><i></i><i></i></div>
+            <div class="app-body"><div class="t">概览</div><div class="app-card"><div class="l" style="width:56px;margin-top:0"></div><div class="l" style="width:88px;margin-top:8px"></div><div class="l s" style="margin-top:8px"></div></div><div class="app-card"><div class="l" style="width:44px;margin-top:0"></div><div class="l" style="width:72px;margin-top:8px"></div></div></div></div>
+            <div class="soft-scrim"></div>
+          <div class="panel">
+            <div class="soft-head">
+              <span class="soft-avatar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l1.7 4.6L18 10l-4.3 1.4L12 16l-1.7-4.6L6 10l4.3-1.4z"/></svg></span>
+              <div class="soft-title"><div class="n">问 AI</div><div class="s">基于你的记录回答</div></div>
+              <button class="icon-btn" type="button" aria-label="连接设置"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3v2.6M12 18.4V21M3 12h2.6M18.4 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg></button>
+              <button class="icon-btn" type="button" aria-label="关闭"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            </div>
+            <div class="soft-body">
+              <div class="soft-row me"><div class="bubble me">我这周的曲线算正常吗？</div></div>
+              <div class="soft-row">
+                <div>
+                  <div class="bubble ai">
+                    <p>近一周雌二醇在 <strong>38–96 pg/mL</strong> 波动，谷值出现在每次给药前约 1 小时。</p>
+                    <ul><li>时间点稳定，抖动约 ±1.2 小时</li><li>库存还可维持 23 天</li></ul>
+                    <p>都是模型估算，不是实测。</p>
+                  </div>
+                  <div class="soft-meta">问 AI · 刚刚</div>
+                </div>
+              </div>
+            </div>
+            <div class="soft-ctx">
+              <span class="pill"><span class="dot"></span>已附带 4 项记录摘要</span>
+              <span>关闭附带</span>
+            </div>
+            <div class="soft-compose">
+              <div class="soft-field">
+                <span class="say">继续问…</span>
+                <span class="soft-send"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span>
+              </div>
+              <div class="soft-legal">AI 回答，不构成医疗建议</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-wrap">
+        <span class="stage-label">深色 · 对话 + 失败重试</span>
+        <div class="stage" data-scheme="dark" data-variant="soft" data-size="desk">
+          <div class="app-bg">
+            <div class="app-rail"><i></i><i></i><i></i><i></i></div>
+            <div class="app-body"><div class="t">概览</div><div class="app-card"><div class="l" style="width:56px;margin-top:0"></div><div class="l" style="width:88px;margin-top:8px"></div><div class="l s" style="margin-top:8px"></div></div><div class="app-card"><div class="l" style="width:44px;margin-top:0"></div><div class="l" style="width:72px;margin-top:8px"></div></div></div></div>
+            <div class="soft-scrim"></div>
+          <div class="panel">
+            <div class="soft-head">
+              <span class="soft-avatar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l1.7 4.6L18 10l-4.3 1.4L12 16l-1.7-4.6L6 10l4.3-1.4z"/></svg></span>
+              <div class="soft-title"><div class="n">问 AI</div><div class="s">基于你的记录回答</div></div>
+              <button class="icon-btn" type="button" aria-label="关闭"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            </div>
+            <div class="soft-body">
+              <div class="soft-row me"><div class="bubble me">这个方案有什么风险？</div></div>
+              <div class="soft-row">
+                <div>
+                  <div class="bubble ai"><p>主要看两件事：<strong>谷值是否过低</strong>、<strong>单日总量是否偏高</strong>。近 14 天没有触发偏高提醒。</p></div>
+                  <div class="soft-meta">问 AI · 刚刚</div>
+                </div>
+              </div>
+              <div class="soft-row"><div class="bubble err">Insufficient Balance（模型额度不足）<div class="retry"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 11-2.6-5.9"/><path d="M20 4v5h-5"/></svg>重试</div></div></div>
+            </div>
+            <div class="soft-compose">
+              <div class="soft-field">
+                <span class="say">继续问…</span>
+                <span class="soft-send"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span>
+              </div>
+              <div class="soft-legal">AI 回答，不构成医疗建议</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-wrap">
+        <span class="stage-label">浅色 · 连接设置（手机宽度）</span>
+        <div class="stage" data-scheme="light" data-variant="soft" data-size="phone">
+          <div class="panel" style="width:100%; background:var(--bg-subtle)">
+            <div class="soft-head">
+              <span class="soft-avatar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3v2.6M12 18.4V21M3 12h2.6M18.4 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg></span>
+              <div class="soft-title"><div class="n">连接设置</div><div class="s">只保存在这台设备</div></div>
+              <button class="icon-btn" type="button" aria-label="关闭"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            </div>
+            <div style="padding: 4px 14px 14px">
+              <div class="set-card">
+                <h3>AICHATT</h3>
+                <div class="set-row"><label>服务地址</label><div class="set-input">http://127.0.0.1:3456</div></div>
+                <div class="set-row"><label>API 令牌</label><div class="set-input mask">••••••••••••••••••</div></div>
+                <div class="set-row"><label>模型（可选）</label><div class="set-input">留空自动选择</div></div>
+                <div class="set-models">
+                  <span class="set-model on">GLM-5.3 Flash</span>
+                  <span class="set-model">Qwen3.8 Flash</span>
+                  <span class="set-model">DeepSeek V4.1</span>
+                </div>
+                <div class="set-actions" style="margin-top:12px">
+                  <button class="set-btn primary" type="button">保存</button>
+                  <button class="set-btn" type="button">测试连接</button>
+                </div>
+              </div>
+              <div class="set-card" style="margin-top:12px">
+                <h3>附带内容</h3>
+                <div style="font-size:12.5px;line-height:1.7;color:var(--text)">模式、方案、近 30 天剂量、当前估算、库存与依从性</div>
+              </div>
+              <p style="margin:14px 2px 0;font-size:12px;line-height:1.7;color:var(--muted)">令牌只保存在这台设备。提问时会把这四项摘要一起发出去，可随时在对话底部关闭。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <div class="note"><b>为什么改</b>保留气泡的熟悉感，但气泡改成浅色纸（accent-subtle），不再是饱和实底按钮的观感。</div>
+      <div class="note"><b>要点</b>头像+副标题给 AI 一个身份；输入从“框”变“浮卡”，发送收成圆形动作。</div>
+      <div class="note"><b>代价</b>气泡仍比 A 占空间，长回答在 380 宽里更容易显得碎。</div>
+    </div>
+
+    <div class="trig-row">
+      <span class="trig">触发器</span>
+      <span class="trig-demo b"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l1.7 4.6L18 10l-4.3 1.4L12 16l-1.7-4.6L6 10l4.3-1.4z"/></svg></span>
+      <span class="trig">圆形陶土按钮，放在右下角，比胶囊更安静</span>
+    </div>
+  </section>
+
+  <!-- ===================== 方案 C · 停靠侧栏 ===================== -->
+  <section class="variant" id="variant-c" data-variant="docked">
+    <div class="variant-head">
+      <span class="idx">C</span>
+      <h2>停靠侧栏</h2>
+      <p>不要遮罩、不要全屏：桌面让出一栏（内容不被压暗），手机收成底部抽屉。</p>
+    </div>
+    <div class="stages">
+      <div class="stage-wrap">
+        <span class="stage-label">浅色 · 停靠对话</span>
+        <div class="stage" data-scheme="light" data-variant="docked" data-size="desk">
+          <div class="app-bg">
+            <div class="app-rail"><i></i><i></i><i></i><i></i></div>
+            <div class="app-body"><div class="t">概览</div><div class="app-card"><div class="l" style="width:56px;margin-top:0"></div><div class="l" style="width:88px;margin-top:8px"></div><div class="l s" style="margin-top:8px"></div></div><div class="app-card"><div class="l" style="width:44px;margin-top:0"></div><div class="l" style="width:72px;margin-top:8px"></div></div></div></div>
+            <div class="panel">
+            <div class="dock-head">
+              <div class="dock-top">
+                <span class="n">问 AI</span>
+                <button class="icon-btn" type="button" aria-label="连接设置"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3v2.6M12 18.4V21M3 12h2.6M18.4 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg></button>
+                <button class="icon-btn" type="button" aria-label="关闭"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+              </div>
+              <div class="seg"><span class="on">对话</span><span>连接</span></div>
+            </div>
+            <div class="dock-body">
+              <div class="dock-row">
+                <div class="dock-q"><span class="bar"></span><span>我这周的曲线算正常吗？</span></div>
+              </div>
+              <div class="dock-row">
+                <div class="dock-a">
+                  <p>近一周在 <strong>38–96 pg/mL</strong>，谷值在每次给药前约 1 小时。</p>
+                  <ul><li>给药时间稳定，约 ±1.2 小时</li><li>库存还可维持 23 天</li><li>距上次化验 41 天</li></ul>
+                  <p style="color:var(--muted);font-size:12px">模型估算，不是实测。</p>
+                </div>
+                <div class="dock-meta">问 AI · 06:58</div>
+              </div>
+            </div>
+            <div class="dock-compose">
+              <div class="dock-field">继续问…</div>
+              <span class="dock-send"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-wrap">
+        <span class="stage-label">深色 · 连接页</span>
+        <div class="stage" data-scheme="dark" data-variant="docked" data-size="desk">
+          <div class="app-bg">
+            <div class="app-rail"><i></i><i></i><i></i><i></i></div>
+            <div class="app-body"><div class="t">概览</div><div class="app-card"><div class="l" style="width:56px;margin-top:0"></div><div class="l" style="width:88px;margin-top:8px"></div><div class="l s" style="margin-top:8px"></div></div><div class="app-card"><div class="l" style="width:44px;margin-top:0"></div><div class="l" style="width:72px;margin-top:8px"></div></div></div></div>
+            <div class="panel">
+            <div class="dock-head">
+              <div class="dock-top">
+                <span class="n">问 AI</span>
+                <button class="icon-btn" type="button" aria-label="关闭"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+              </div>
+              <div class="seg"><span>对话</span><span class="on">连接</span></div>
+            </div>
+            <div class="dock-body">
+              <div class="set-row"><label>服务地址</label><div class="set-input">http://127.0.0.1:3456</div></div>
+              <div class="set-row"><label>API 令牌</label><div class="set-input mask">••••••••••••••••••</div></div>
+              <div class="set-row"><label>模型（可选）</label><div class="set-input">留空自动选择</div></div>
+              <div class="set-models"><span class="set-model on">GLM-5.3 Flash</span><span class="set-model">Qwen3.8 Flash</span></div>
+              <div class="set-actions" style="margin-top:12px"><button class="set-btn primary" type="button">保存</button><button class="set-btn" type="button">测试连接</button></div>
+              <div style="margin-top:16px;font-size: 12px;line-height:1.7;color:var(--muted)">令牌只保存在这台设备；提问时附带：模式、方案、近 30 天剂量、当前估算、库存与依从性。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-wrap">
+        <span class="stage-label">浅色 · 手机底部抽屉</span>
+        <div class="stage" data-scheme="light" data-variant="docked" data-size="phone">
+          <div class="app-bg">
+            <div class="app-rail" style="width:52px"><i></i><i></i><i></i></div>
+            <div class="app-body"><div class="t">概览</div><div class="app-card"><div class="l" style="width:56px;margin-top:0"></div><div class="l" style="width:88px;margin-top:8px"></div><div class="l s" style="margin-top:8px"></div></div><div class="app-card"><div class="l" style="width:44px;margin-top:0"></div><div class="l" style="width:72px;margin-top:8px"></div></div></div></div>
+            <div class="soft-scrim" style="opacity:.45"></div>
+          <div class="sheet-box">
+            <div class="grabber"></div>
+            <div class="dock-head" style="border-bottom:1px solid var(--border)">
+              <div class="dock-top">
+                <span class="n">问 AI</span>
+                <button class="icon-btn" type="button" aria-label="关闭"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+              </div>
+            </div>
+            <div class="dock-body" style="flex:1">
+              <div class="dock-a" style="padding-top:6px">
+                <p style="color:var(--muted);font-size:12.5px">带上你的记录回答，比空问准得多。</p>
+                <div class="paper-chips" style="margin-top:8px">
+                  <button class="paper-chip" type="button">解读我的当前曲线</button>
+                  <button class="paper-chip" type="button">这个方案有什么风险</button>
+                  <button class="paper-chip" type="button">最近剂量正常吗</button>
+                </div>
+              </div>
+            </div>
+            <div class="dock-compose">
+              <div class="dock-field">问点什么…</div>
+              <span class="dock-send"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <div class="note"><b>为什么改</b>现行版是“弹窗聊天”；停靠让面板变成页面的一部分，背景内容不被压暗。</div>
+      <div class="note"><b>要点</b>对话/连接两页用分段开关；关闭=收起栏而不是关闭弹窗；手机是 78% 高度抽屉。</div>
+      <div class="note"><b>代价</b>桌面要真的让位（内容区变窄），实现上比浮层多一层布局改动。</div>
+    </div>
+
+    <div class="trig-row">
+      <span class="trig">触发器</span>
+      <span class="trig-demo c"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l1.7 4.6L18 10l-4.3 1.4L12 16l-1.7-4.6L6 10l4.3-1.4z"/></svg>问 AI</span>
+      <span class="trig">浅色胶囊；桌面可以只留右侧一条窄轨（展开时再变成栏）</span>
+    </div>
+  </section>
+
+  <section class="variant">
+    <div class="variant-head"><span class="idx">※</span><h2>说明</h2></div>
+    <p class="deck-sub" style="margin:0">
+      所有数字、回答与库存都是<b>示例数据</b>，不是你的记录；三案功能完全一致（快捷提问、附带开关、模型下拉、失败重试、连接设置、历史留存）。
+      挑一案后我按它的视觉落回 8787，并按 1px 细线、暖陶土口音、系统字体三件套对齐应用本身。
+    </p>
+  </section>
+</main>
+</body>
+</html>

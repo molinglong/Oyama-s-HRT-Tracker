@@ -95,7 +95,12 @@ function withSecurityHeaders(response: Response): Response {
         // font-src allows data: because Vite inlines the smallest KaTeX font
         // into the stylesheet. Scripts stay 'self' only: the bundle has no
         // inline or blob: scripts.
-        "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self';",
+        //
+        // connect-src opens https: and the local aichatt default so the
+        // Ask-AI panel can reach an aichatt instance (utils/askAi.ts); plain
+        // http is limited to the two localhost spellings of aichatt's dev
+        // port, everything else must be https.
+        "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://127.0.0.1:3456 http://localhost:3456; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self';",
     );
     return newResponse;
 }

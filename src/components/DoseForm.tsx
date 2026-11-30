@@ -92,6 +92,8 @@ interface DoseFormProps {
     /** Existing doses: a new dose starts on the route and drug of the last
      *  one, and recent use shows whether it is already running high. */
     events?: DoseEvent[];
+    /** 深链「记一剂」带来的默认值（取方案第一项）：路由/药/剂量/方式一并预填。 */
+    initialDose?: Pick<DoseTemplate, 'route' | 'ester' | 'doseMG' | 'extras'> | null;
 }
 
 // A stored dose as it is put back into a field: "12.5", not "12.500". Still
@@ -135,6 +137,7 @@ const DoseForm: React.FC<DoseFormProps> = ({
     onAddQuickDose,
     onDeleteQuickDose,
     events = [],
+    initialDose = null,
 }) => {
     const { t, lang } = useTranslation();
     const { showDialog } = useDialog();
@@ -383,6 +386,8 @@ const DoseForm: React.FC<DoseFormProps> = ({
                 null,
             );
             if (last) fillFrom(last, false);
+            // 方案优先：深链带来的默认值覆盖「上次一剂」的路由/药，并把剂量也填上
+            if (initialDose) fillFrom(initialDose, true);
         }
 
         // Use timeout to allow state to settle
