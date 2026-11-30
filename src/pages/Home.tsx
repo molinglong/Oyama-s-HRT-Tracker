@@ -19,7 +19,6 @@ import LevelRail from '../components/LevelRail';
 import PixelCat from '../components/PixelCat';
 import DoseDoodle from '../components/DoseDoodle';
 import CommunityVotePrompt from '../components/CommunityVotePrompt';
-import AiAnalysis from '../components/AiAnalysis';
 import Doodle from '../components/Doodle';
 import Tick from '../components/Tick';
 import { useHRTMode } from '../contexts/HRTModeContext';
@@ -509,18 +508,6 @@ const Home: React.FC<HomeProps> = ({
                                         )}
                                     </div>
                                 </div>
-
-                                <AiAnalysis
-                                    t={t}
-                                    currentLevel={currentLevel}
-                                    currentCPA={currentCPA}
-                                    currentT={currentT}
-                                    events={events}
-                                    plan={plan}
-                                    labResults={labResults}
-                                    nowH={nowH}
-                                    statusLabel={currentStatus ? t(currentStatus.label) : null}
-                                />
                             </>
                         )}
 

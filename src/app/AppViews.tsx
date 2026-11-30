@@ -1,5 +1,4 @@
 import { Suspense, useEffect, useRef } from 'react';
-import AskAiPanel from '../components/AskAiPanel';
 import BottomNav from '../components/BottomNav';
 import JsDependencyNotice from '../components/JsDependencyNotice';
 import PageLoading from '../components/PageLoading';
@@ -636,36 +635,6 @@ const AppViews = ({ shell }: { shell: AppShell }) => {
                     pageKey={currentView}
                 />
             </div>
-
-            {/* Ask-AI assistant: a floating button that opens a right-hand
-                panel, talking to an aichatt instance (see components/AskAiPanel.tsx). */}
-            <AskAiPanel
-                t={t}
-                context={{
-                    mode,
-                    weight,
-                    events,
-                    plan,
-                    labResults,
-                    currentLevel,
-                    currentCPA,
-                    currentT,
-                    calibrationMethod,
-                    simulation,
-                    nowH,
-                    statusKey: currentStatus?.label ?? null,
-                    supplies,
-                    regimens,
-                    calibration: calibration
-                        ? {
-                              scale: calibration.scale,
-                              kMul: calibration.kMul,
-                              n: calibration.n,
-                              fitErrPct: calibration.fitErrPct,
-                          }
-                        : null,
-                }}
-            />
 
             {/* An encrypted file's password, asked for as a line under the
                 Import page's button (components/PasswordPrompt.tsx). */}
