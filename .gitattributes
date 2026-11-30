@@ -1,0 +1,2 @@
+# Windows checkouts: keep shell scripts LF so the Docker image can exec them.
+*.sh text eol=lf

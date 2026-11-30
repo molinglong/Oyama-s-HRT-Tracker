@@ -3,13 +3,23 @@ FROM node:22.23.4-bookworm-slim AS build
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci
+# Optional: point the dependency install at a registry mirror, e.g.
+#   docker build --build-arg NPM_REGISTRY=https://registry.npmmirror.com -t hrt-tracker:local .
+# The default keeps the official registry for normal builds.
+ARG NPM_REGISTRY=https://registry.npmjs.org
+RUN npm ci --registry="$NPM_REGISTRY"
 
 COPY . .
 RUN npm run build
 
 
 FROM node:22.23.4-bookworm-slim AS runtime
+
+# workerd refuses to start without system CA certificates ("No CA certificates
+# were loaded from the system"), and the slim base image ships none.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
@@ -49,6 +59,7 @@ COPY --from=build /app/src/server/routes/content.ts ./src/server/routes/content.
 COPY --from=build /app/src/server/routes/shares.ts ./src/server/routes/shares.ts
 COPY --from=build /app/src/server/routes/admin.ts ./src/server/routes/admin.ts
 COPY --from=build /app/src/server/routes/auth.ts ./src/server/routes/auth.ts
+COPY --from=build /app/src/server/sso.ts ./src/server/sso.ts
 COPY --from=build /app/src/server/loginDevice.ts ./src/server/loginDevice.ts
 COPY --from=build /app/src/server/security.ts ./src/server/security.ts
 COPY --from=build /app/src/server/shareConstants.ts ./src/server/shareConstants.ts

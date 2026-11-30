@@ -165,6 +165,16 @@ umask 077
     if [ -n "$hrt_service_token" ]; then
         dotenv_line HRT_SERVICE_TOKEN "$hrt_service_token"
     fi
+    # SSO (aichatt as identity provider). Off unless the operator opted in.
+    if [ "${SSO_ENABLED:-0}" = "1" ]; then
+        dotenv_line SSO_ENABLED "1"
+        if [ -n "${SSO_SHARED_SECRET:-}" ]; then
+            dotenv_line SSO_SHARED_SECRET "$SSO_SHARED_SECRET"
+        fi
+        if [ -n "${SSO_AUTHORIZE_BASE:-}" ]; then
+            dotenv_line SSO_AUTHORIZE_BASE "$SSO_AUTHORIZE_BASE"
+        fi
+    fi
 } > "$vars_file"
 chmod 600 "$vars_file"
 
