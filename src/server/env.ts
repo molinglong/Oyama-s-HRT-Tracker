@@ -9,6 +9,10 @@ export interface Env {
     ENVIRONMENT?: string;
     HRT_RAW_ENABLED?: string;
     HRT_SERVICE_TOKEN?: string;
+    /** aichatt 作为身份源的单点登录（可选） */
+    SSO_ENABLED?: string;
+    SSO_SHARED_SECRET?: string;
+    SSO_AUTHORIZE_BASE?: string;
     HRT_IP_KEY?: string;
     HRT_F2F_ESCROW?: string;
     HRT_ESCROW_KEY?: string;

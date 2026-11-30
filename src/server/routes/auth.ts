@@ -23,6 +23,7 @@ import { handleF2fService } from '../../../f2f';
 import { passwordStrength } from '../../../passwordStrength';
 import { getClientIP, MAX_JSON_BODY_BYTES, readSmallJsonBody } from '../../../requestInput';
 import { sha256Hex } from '../../../workerUtil';
+import { verifySsoCode, usernameFromEmail, fallbackUsername } from '../sso';
 
 import type { RequestContext } from '../../../worker';
 
@@ -540,6 +541,155 @@ export async function handleAuthRoute(ctx: RequestContext, jwtSecret: string): P
                     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
                 },
             ),
+        );
+    }
+
+    // ── SSO（aichatt 是身份源）──────────────────────────────────────────
+    // GET /api/auth/sso/config —— 登录页据此显示「用 aichatt 登录」入口（公开）
+    if (url.pathname === '/api/auth/sso/config' && request.method === 'GET') {
+        const enabled = env.SSO_ENABLED === '1' && !!env.SSO_SHARED_SECRET && !!env.SSO_AUTHORIZE_BASE;
+        return withSecurityHeaders(
+            new Response(
+                JSON.stringify({
+                    enabled,
+                    authorizeBase: enabled ? String(env.SSO_AUTHORIZE_BASE).replace(/\/+$/, '') : null,
+                }),
+                {
+                    status: 200,
+                    headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+                },
+            ),
+        );
+    }
+
+    // POST /api/auth/sso —— 用 aichatt 签发的 60 秒一次性码换本机会话（公开）
+    if (url.pathname === '/api/auth/sso' && request.method === 'POST') {
+        if (env.SSO_ENABLED !== '1' || !env.SSO_SHARED_SECRET) {
+            return jsonError('NOT_FOUND', 'Sign-in with aichatt is not enabled', 404);
+        }
+        const parsedBody = await readSmallJsonBody(request);
+        if (!parsedBody.ok) {
+            return parsedBody.tooLarge
+                ? jsonError('TOO_LARGE', 'Request body is too large', 413)
+                : jsonError('INVALID_REQUEST', 'Invalid JSON body', 400);
+        }
+        const code = String((parsedBody.value as Record<string, unknown>).code ?? '');
+        if (!code) return jsonError('INVALID_REQUEST', 'Missing code', 400);
+
+        const payload = await verifySsoCode(env.SSO_SHARED_SECRET, code);
+        if (!payload) return jsonError('INVALID_CREDENTIALS', 'This sign-in link is invalid or expired. Try again.', 401);
+
+        let user = (await env.DB.prepare('SELECT * FROM users WHERE sso_subject = ?')
+            .bind(payload.sub)
+            .first()) as Record<string, unknown> | null;
+
+        if (!user) {
+            const subject = payload.sub;
+            let username = usernameFromEmail(payload.email) || fallbackUsername(subject);
+            if (reservedForAdmin(env, username) || !validateUsername(username)) username = fallbackUsername(subject);
+            const id = crypto.randomUUID();
+            // 密码登录永远匹配不上：bcrypt 对哨兵值直接失败。
+            const sentinel = `!sso:${crypto.randomUUID()}`;
+            let created = false;
+            for (let attempt = 0; attempt < 3 && !created; attempt += 1) {
+                const raw = attempt === 0 ? username : `${username.slice(0, 22)}-${crypto.randomUUID().slice(0, 5)}`;
+                const candidate = !validateUsername(raw) || reservedForAdmin(env, raw) ? `${fallbackUsername(subject)}-${crypto.randomUUID().slice(0, 5)}` : raw;
+                const inserted = await env.DB.prepare(
+                    `INSERT INTO users (id, username, password_hash, sso_subject, sso_issuer)
+                     SELECT ?, ?, ?, ?, 'aichatt'
+                     WHERE NOT EXISTS (SELECT 1 FROM users WHERE lower(username) = lower(?))`,
+                )
+                    .bind(id, candidate, sentinel, subject, candidate)
+                    .run();
+                if (inserted.meta.changes) {
+                    created = true;
+                    username = candidate;
+                }
+            }
+            if (!created) return jsonError('CONFLICT', 'Could not allocate a username for this account', 409);
+            user = (await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(id).first()) as Record<string, unknown> | null;
+        }
+
+        if (!user) return jsonError('INTERNAL', 'Account creation failed', 500);
+        if (await isMemorialAccount(env, String(user.id))) {
+            return jsonError('ACCOUNT_LOCKED', MEMORIAL_MESSAGE, 403);
+        }
+
+        const sessionId = crypto.randomUUID();
+        const userAgent = (request.headers.get('User-Agent') || 'Unknown').slice(0, 500);
+        const loginIP = getClientIP(request, env) ?? 'unknown';
+        await env.DB.prepare('INSERT INTO sessions (id, user_id, device_info, ip) VALUES (?, ?, ?, ?)')
+            .bind(sessionId, user.id, userAgent, loginIP)
+            .run();
+
+        const secret = new TextEncoder().encode(jwtSecret);
+        const token = await new SignJWT({
+            sub: String(user.id),
+            username: String(user.username),
+            role: 'user',
+            sid: sessionId,
+        })
+            .setProtectedHeader({ alg: 'HS256' })
+            .setIssuedAt()
+            .setExpirationTime('7d')
+            .sign(secret);
+
+        const account = String(user.username).toLowerCase();
+        await env.DB.prepare('DELETE FROM login_backoff WHERE account = ?').bind(account).run();
+        const devicePass = await signLoginDevicePass(jwtSecret, account, `sso:${payload.sub}`);
+
+        return withSecurityHeaders(
+            new Response(
+                JSON.stringify({
+                    token,
+                    user: { id: user.id, username: user.username, isAdmin: false },
+                    devicePass,
+                    sso: true,
+                }),
+                { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } },
+            ),
+        );
+    }
+
+    // POST /api/auth/sso/link —— 已登录账号关联 aichatt 身份（之后可免密登录同一账号）
+    if (url.pathname === '/api/auth/sso/link' && request.method === 'POST') {
+        if (env.SSO_ENABLED !== '1' || !env.SSO_SHARED_SECRET) {
+            return jsonError('NOT_FOUND', 'Sign-in with aichatt is not enabled', 404);
+        }
+        const authHeader = request.headers.get('Authorization') || '';
+        const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+        let currentUserId = '';
+        try {
+            const claims = await jwtVerify(bearer, new TextEncoder().encode(jwtSecret));
+            currentUserId = String(claims.payload.sub || '');
+        } catch {
+            return jsonError('INVALID_CREDENTIALS', 'Sign-in required', 401);
+        }
+        if (!currentUserId) return jsonError('INVALID_CREDENTIALS', 'Sign-in required', 401);
+
+        const parsedBody = await readSmallJsonBody(request);
+        if (!parsedBody.ok) return jsonError('INVALID_REQUEST', 'Invalid JSON body', 400);
+        const code = String((parsedBody.value as Record<string, unknown>).code ?? '');
+        const payload = code ? await verifySsoCode(env.SSO_SHARED_SECRET, code) : null;
+        if (!payload) return jsonError('INVALID_CREDENTIALS', 'This sign-in link is invalid or expired. Try again.', 401);
+
+        const taken = (await env.DB.prepare('SELECT id FROM users WHERE sso_subject = ?').bind(payload.sub).first()) as
+            | { id?: string }
+            | null;
+        if (taken && taken.id && taken.id !== currentUserId) {
+            return jsonError('CONFLICT', 'This aichatt account is already linked to another HRT account', 409);
+        }
+        await env.DB.prepare("UPDATE users SET sso_subject = ?, sso_issuer = 'aichatt' WHERE id = ?")
+            .bind(payload.sub, currentUserId)
+            .run();
+        const row = (await env.DB.prepare('SELECT username FROM users WHERE id = ?').bind(currentUserId).first()) as
+            | { username?: string }
+            | null;
+        return withSecurityHeaders(
+            new Response(JSON.stringify({ ok: true, username: row?.username ?? null }), {
+                status: 200,
+                headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+            }),
         );
     }
 

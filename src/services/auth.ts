@@ -187,6 +187,36 @@ export const authService = {
         return (await res.json()) as AuthResponse;
     },
 
+    /** aichatt SSO: is the button available, and where to send the browser. */
+    async ssoConfig(): Promise<{ enabled: boolean; authorizeBase: string | null }> {
+        const res = await apiFetch('/api/auth/sso/config');
+        if (!res.ok) return { enabled: false, authorizeBase: null };
+        const data = (await res.json().catch(() => null)) as { enabled?: boolean; authorizeBase?: string | null } | null;
+        return { enabled: !!data?.enabled, authorizeBase: data?.authorizeBase ?? null };
+    },
+
+    /** Exchange the identity provider's one-time code for a local session. */
+    async loginWithAichatt(code: string): Promise<AuthResponse> {
+        const res = await apiFetch('/api/auth/sso', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code }),
+        });
+        if (!res.ok) throw await apiErrorFrom(res);
+        return (await res.json()) as AuthResponse;
+    },
+
+    /** Link the signed-in account to the identity provider (same account, all data kept). */
+    async linkSso(token: string, code: string): Promise<{ ok: boolean; username?: string | null }> {
+        const res = await apiFetch('/api/auth/sso/link', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ code }),
+        });
+        if (!res.ok) throw await apiErrorFrom(res);
+        return (await res.json()) as { ok: boolean; username?: string | null };
+    },
+
     async register(username: string, password: string): Promise<AuthResponse> {
         const res = await apiFetch('/api/register', {
             method: 'POST',

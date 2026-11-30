@@ -21,6 +21,7 @@ import {
     Alert,
     Retry,
     Shield,
+    Link,
 } from '../components/icons';
 import { SettingsListItem, settingsSection } from '../components/SettingsListItem';
 import PageHeader, { PAGE_COLUMN } from '../components/PageHeader';
@@ -164,6 +165,17 @@ const Account: React.FC<AccountProps> = ({
 
     // Inline auth form state
     const [isLogin, setIsLogin] = useState(true);
+    // aichatt SSO：服务端说可用才显示入口，地址由服务端下发（不改客户端硬编码）
+    const [sso, setSso] = useState<{ enabled: boolean; authorizeBase: string | null }>({
+        enabled: false,
+        authorizeBase: null,
+    });
+    useEffect(() => {
+        void authService
+            .ssoConfig()
+            .then(setSso)
+            .catch(() => setSso({ enabled: false, authorizeBase: null }));
+    }, []);
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [authError, setAuthError] = useState<string | null>(null);
@@ -646,6 +658,20 @@ const Account: React.FC<AccountProps> = ({
                                 description={t('account.sessions_desc')}
                                 onClick={() => onNavigate('sessions')}
                             />
+                            {/* 用 aichatt 免密登录：关联到当前账号（数据不迁移） */}
+                            {sso.enabled && (
+                                <SettingsListItem
+                                    icon={Link}
+                                    title={t('account.sso_link')}
+                                    description={t('account.sso_link_desc')}
+                                    onClick={() => {
+                                        if (!sso.authorizeBase) return;
+                                        const u = new URL(`${sso.authorizeBase}/sso/hrt`);
+                                        u.searchParams.set('redirect_uri', `${window.location.origin}/chat?link_sso=1`);
+                                        window.location.href = u.toString();
+                                    }}
+                                />
+                            )}
                             {hrtToolSupported && (
                                 <SettingsListItem
                                     icon={Monitor}
@@ -1413,6 +1439,28 @@ const Account: React.FC<AccountProps> = ({
                                 </div>
                             )}
                             {!needsTOTP && authSubmit}
+                            {/* aichatt SSO：与密码并列的另一个入口（不共享密码） */}
+                            {isLogin && !needsTOTP && sso.enabled && (
+                                <>
+                                    <div className="flex items-center gap-2">
+                                        <div className="flex-1 h-px bg-[var(--border)]" />
+                                        <span className="text-xs text-[var(--text-muted)]">{t('common.or')}</span>
+                                        <div className="flex-1 h-px bg-[var(--border)]" />
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (!sso.authorizeBase) return;
+                                            const u = new URL(`${sso.authorizeBase}/sso/hrt`);
+                                            u.searchParams.set('redirect_uri', `${window.location.origin}/chat`);
+                                            window.location.href = u.toString();
+                                        }}
+                                        className="w-full py-2.5 text-sm font-medium border-(length:--hairline) border-[var(--border)] rounded-md hover:bg-[var(--surface-hover)] text-[var(--text)] flex items-center justify-center gap-2"
+                                    >
+                                        {t('auth.sso_login')}
+                                    </button>
+                                </>
+                            )}
                             {isLogin && !needsTOTP && typeof window !== 'undefined' && !!window.PublicKeyCredential && (
                                 <>
                                     <div className="flex items-center gap-2">

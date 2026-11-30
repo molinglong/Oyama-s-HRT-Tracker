@@ -100,6 +100,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (verifiedPassword) await deriveAndCacheCloudKey(verifiedPassword, data.user.id);
     };
 
+    // aichatt SSO 回跳：/chat?sso_code=… —— 启动时换一次本机会话，然后清掉参数。
+    // 只跑一次（React 严格模式会双调 effect）；这里没有密码，云同步仍是 locked，
+    // 由「账户」页用同步口令解锁。
+    const ssoConsumed = useRef(false);
+    useEffect(() => {
+        if (ssoConsumed.current || typeof window === 'undefined') return;
+        const params = new URLSearchParams(window.location.search);
+        const code = params.get('sso_code');
+        if (!code) return;
+        ssoConsumed.current = true;
+        const clean = () => {
+            params.delete('sso_code');
+            params.delete('state');
+            params.delete('sso');
+            params.delete('link_sso');
+            const q = params.toString();
+            window.history.replaceState({}, '', window.location.pathname + (q ? `?${q}` : ''));
+        };
+        const isLink = params.get('link_sso') === '1';
+        void (async () => {
+            try {
+                if (isLink && token) {
+                    // 已登录：把 aichatt 身份绑到当前账号（数据、方案都留在原账号）
+                    await authService.linkSso(token, code);
+                    showDialog('alert', '已关联 aichatt 登录。以后可以直接用 aichatt 免密进入这个账号。');
+                } else {
+                    const data = await authService.loginWithAichatt(code);
+                    await loginWithToken(data);
+                }
+            } catch (err) {
+                showDialog('alert', err instanceof Error ? err.message : '用 aichatt 登录失败，请重试');
+            } finally {
+                clean();
+            }
+        })();
+    }, [loginWithToken, showDialog, token]);
+
     const register = async (username: string, password: string) => {
         const data = await authService.register(username, password);
         setToken(data.token);
