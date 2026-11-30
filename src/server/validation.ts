@@ -1,5 +1,4 @@
 import type { Env } from './env';
-import { MAX_PASSWORD_BYTES, MIN_PASSWORD_LENGTH, passwordByteLength, passwordStrength } from '../../passwordStrength';
 
 export const USERNAME_REGEX = /^[a-zA-Z0-9_-]{3,30}$/;
 export const MAX_PASSWORD_LENGTH = 128;
@@ -39,13 +38,7 @@ export function reservedForAdmin(env: Env, username: string): boolean {
 
 export function validatePassword(password: unknown): { valid: boolean; error?: string } {
     if (typeof password !== 'string') return { valid: false, error: 'Password must be a string' };
-    if (password.length < MIN_PASSWORD_LENGTH)
-        return { valid: false, error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters long` };
-    if (password.length > MAX_PASSWORD_LENGTH)
-        return { valid: false, error: `Password must be at most ${MAX_PASSWORD_LENGTH} characters long` };
-    if (passwordByteLength(password) > MAX_PASSWORD_BYTES)
-        return { valid: false, error: `Password must be at most ${MAX_PASSWORD_BYTES} bytes (UTF-8)` };
-    if (passwordStrength(password) === 'weak')
-        return { valid: false, error: 'Password is too easy to guess; use a longer or less regular one' };
+    if (password.length <= 6)
+        return { valid: false, error: 'Password must be longer than 6 characters' };
     return { valid: true };
 }

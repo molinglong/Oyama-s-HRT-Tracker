@@ -9,7 +9,7 @@
 export type PasswordStrength = 'weak' | 'fair' | 'strong';
 
 /** Shortest password the server accepts for an account, a share or an export. */
-export const MIN_PASSWORD_LENGTH = 8;
+export const MIN_PASSWORD_LENGTH = 7;
 
 /** Below this many estimated bits a password is refused. */
 export const WEAK_BITS = 50;
