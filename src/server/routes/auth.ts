@@ -624,10 +624,16 @@ export async function handleAuthRoute(ctx: RequestContext, jwtSecret: string): P
         const isSentinel = Number(user.sso_sentinel) === 1 || String(user.password_hash || '').startsWith('!sso:');
         if (isSentinel) {
             const newSentinel = `!sso:${crypto.randomUUID()}`;
+            // 库里存 bcrypt 哈希：aichatt 拿绑定码里的明文哨兵走 /api/login 时
+            // bcrypt.compare 要能对上——直接存明文哨兵会让登录永远
+            // INVALID_CREDENTIALS（12-01 码级探针实测踩坑）。哈希后哈希前缀不再是
+            // !sso:，哨兵判定由同句写入的 sso_sentinel=1 兜住；startsWith('!sso:')
+            // 回退仍覆盖迁移前的老明文行。
+            const newSentinelHash = await bcrypt.hash(newSentinel, 10);
             await env.DB.prepare('UPDATE users SET password_hash = ?, sso_sentinel = 1 WHERE id = ?')
-                .bind(newSentinel, String(user.id))
+                .bind(newSentinelHash, String(user.id))
                 .run();
-            user = { ...user, password_hash: newSentinel };
+            user = { ...user, password_hash: newSentinelHash };
             bindReportTo = String(env.SSO_AUTHORIZE_BASE || '').replace(/\/+$/, '');
             const hrtBase = String(env.PUBLIC_APP_ORIGIN || new URL(request.url).origin).replace(/\/+$/, '');
             if (bindReportTo) {
