@@ -128,6 +128,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 } else {
                     const data = await authService.loginWithAichatt(code);
                     await loginWithToken(data);
+                    // 自动授权绑定：HRT 轮换了哨兵凭据并签回执，转发给 aichatt 落库。
+                    // 登录已成功，绑定失败不回滚，只提示去 aichatt 重新授权。
+                    if (data.bind) {
+                        try {
+                            const res = await fetch(`${data.bind.reportTo}/api/hrt/sso-bind`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ code: data.bind.code }),
+                            });
+                            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                        } catch {
+                            showDialog(
+                                'alert',
+                                '登录成功，但自动绑定 aichatt 没有完成——请在 aichatt 设置页点「重新授权」再试一次。',
+                            );
+                        }
+                    } else {
+                        showDialog(
+                            'alert',
+                            '已用 aichatt 登录。这是密码账号（不会自动回传凭据），如需 AI 读写请在 aichatt 设置页手动绑定。',
+                        );
+                    }
                 }
             } catch (err) {
                 showDialog('alert', err instanceof Error ? err.message : '用 aichatt 登录失败，请重试');

@@ -23,7 +23,7 @@ import { handleF2fService } from '../../../f2f';
 import { passwordStrength } from '../../../passwordStrength';
 import { getClientIP, MAX_JSON_BODY_BYTES, readSmallJsonBody } from '../../../requestInput';
 import { sha256Hex } from '../../../workerUtil';
-import { verifySsoCode, usernameFromEmail, fallbackUsername } from '../sso';
+import { verifySsoCode, usernameFromEmail, fallbackUsername, signSsoBindCode } from '../sso';
 
 import type { RequestContext } from '../../../worker';
 
@@ -595,8 +595,8 @@ export async function handleAuthRoute(ctx: RequestContext, jwtSecret: string): P
                 const raw = attempt === 0 ? username : `${username.slice(0, 22)}-${crypto.randomUUID().slice(0, 5)}`;
                 const candidate = !validateUsername(raw) || reservedForAdmin(env, raw) ? `${fallbackUsername(subject)}-${crypto.randomUUID().slice(0, 5)}` : raw;
                 const inserted = await env.DB.prepare(
-                    `INSERT INTO users (id, username, password_hash, sso_subject, sso_issuer)
-                     SELECT ?, ?, ?, ?, 'aichatt'
+                    `INSERT INTO users (id, username, password_hash, sso_subject, sso_issuer, sso_sentinel)
+                     SELECT ?, ?, ?, ?, 'aichatt', 1
                      WHERE NOT EXISTS (SELECT 1 FROM users WHERE lower(username) = lower(?))`,
                 )
                     .bind(id, candidate, sentinel, subject, candidate)
@@ -613,6 +613,31 @@ export async function handleAuthRoute(ctx: RequestContext, jwtSecret: string): P
         if (!user) return jsonError('INTERNAL', 'Account creation failed', 500);
         if (await isMemorialAccount(env, String(user.id))) {
             return jsonError('ACCOUNT_LOCKED', MEMORIAL_MESSAGE, 403);
+        }
+
+        // ── 自动授权绑定：哨兵账号轮换哨兵密码并签绑定码 ──────────────────
+        // 纯 SSO 建户（sso_sentinel=1，或迁移前的 !sso: 哈希）没有真实密码：
+        // 每次登录轮换新哨兵，让 aichatt 拿到可用的读写凭据。真实密码账号
+        // （后来 link 的）不动——真密码永不轮换、永不回传，aichatt 走手动绑定。
+        let bindCode: string | null = null;
+        let bindReportTo = '';
+        const isSentinel = Number(user.sso_sentinel) === 1 || String(user.password_hash || '').startsWith('!sso:');
+        if (isSentinel) {
+            const newSentinel = `!sso:${crypto.randomUUID()}`;
+            await env.DB.prepare('UPDATE users SET password_hash = ?, sso_sentinel = 1 WHERE id = ?')
+                .bind(newSentinel, String(user.id))
+                .run();
+            user = { ...user, password_hash: newSentinel };
+            bindReportTo = String(env.SSO_AUTHORIZE_BASE || '').replace(/\/+$/, '');
+            const hrtBase = String(env.PUBLIC_APP_ORIGIN || new URL(request.url).origin).replace(/\/+$/, '');
+            if (bindReportTo) {
+                bindCode = await signSsoBindCode(env.SSO_SHARED_SECRET, {
+                    sub: payload.sub,
+                    username: String(user.username),
+                    password: newSentinel,
+                    hb: hrtBase,
+                });
+            }
         }
 
         const sessionId = crypto.randomUUID();
@@ -645,6 +670,9 @@ export async function handleAuthRoute(ctx: RequestContext, jwtSecret: string): P
                     user: { id: user.id, username: user.username, isAdmin: false },
                     devicePass,
                     sso: true,
+                    ...(bindCode
+                        ? { bind: { code: bindCode, reportTo: bindReportTo } }
+                        : {}),
                 }),
                 { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } },
             ),

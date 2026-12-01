@@ -13,6 +13,13 @@ export interface AuthResponse {
     devicePass?: string;
     /** The password just used is below the strength floor; the app suggests changing it. */
     passwordWeak?: boolean;
+    /**
+     * SSO auto-binding receipt: the server rotated a sentinel credential for a
+     * pure-SSO account and signed it for aichatt. The frontend forwards it to
+     * `reportTo` (the aichatt origin) once, right after sign-in; real password
+     * accounts never get one and bind manually instead.
+     */
+    bind?: { code: string; reportTo: string };
 }
 
 // Device passes, one per account name, from the last successful sign-in on

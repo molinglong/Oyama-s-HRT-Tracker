@@ -71,3 +71,55 @@ export function fallbackUsername(subject: string): string {
     const tail = subject.replace(/[^a-zA-Z0-9]/g, '').slice(-8) || crypto.randomUUID().slice(0, 8);
     return `aichatt-${tail}`.slice(0, 30);
 }
+
+/**
+ * 自动授权绑定码：HRT → aichatt 的回执。
+ *
+ * 哨兵账号（纯 SSO 建户）每次 SSO 登录轮换一个新哨兵密码，签进这个码，
+ * HRT 前端转发给 aichatt 的 /api/hrt/sso-bind 落库——之后 aichatt 的 AI
+ * 链路拿它当普通密码凭据登录本实例。真实密码账号不签（密码永不回传）。
+ */
+export interface SsoBindCodePayload {
+    typ: 'hrt_bind_code';
+    sub: string;
+    username: string;
+    password: string;
+    /** HRT 实例地址（aichatt 服务端访问用）。 */
+    hb: string;
+    aud: 'hrt';
+    exp: number;
+}
+
+const BIND_CODE_TTL_S = 60;
+
+function b64urlEncode(bytes: Uint8Array): string {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/** 签发绑定码；与登录码同一共享密钥、同一 `body.sig` 格式，60 秒有效。 */
+export async function signSsoBindCode(
+    secret: string,
+    input: { sub: string; username: string; password: string; hb: string },
+): Promise<string> {
+    const payload: SsoBindCodePayload = {
+        typ: 'hrt_bind_code',
+        sub: input.sub,
+        username: input.username,
+        password: input.password,
+        hb: input.hb,
+        aud: 'hrt',
+        exp: Math.floor(Date.now() / 1000) + BIND_CODE_TTL_S,
+    };
+    const body = b64urlEncode(new TextEncoder().encode(JSON.stringify(payload)));
+    const key = await crypto.subtle.importKey(
+        'raw',
+        new TextEncoder().encode(secret),
+        { name: 'HMAC', hash: 'SHA-256' },
+        false,
+        ['sign'],
+    );
+    const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(body));
+    return `${body}.${b64urlEncode(new Uint8Array(sig))}`;
+}
